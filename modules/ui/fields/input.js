@@ -11,6 +11,7 @@ import { utilDetect, utilGetSetValue, utilNoAuto, utilRebind, utilTotalExtent } 
 import { svgIcon } from '../../svg/icon';
 import { cardinal } from '../../osm/node';
 import { isColorValid } from '../../osm/tags';
+import { samplePolygonColor } from '../../util/color_sampler';
 import { uiLengthIndicator } from '..';
 import { uiTooltip } from '../tooltip';
 import { utilIsValidURL } from '../../util/util';
@@ -295,6 +296,27 @@ export function uiFieldText(field, context) {
         }
         chooserButton
             .on('click', () => wrap.select('.colour-selector').node().showPicker());
+
+        // Suggestion for roof:colour if not set
+        wrap.selectAll('.colour-suggestion').remove();
+        if (field.key === 'roof:colour' && colour === '' && _entityIDs.length === 1) {
+            const entity = context.graph().hasEntity(_entityIDs[0]);
+            if (entity) {
+                const detectedColor = samplePolygonColor(entity, context);
+                if (detectedColor) {
+                    wrap.append('button')
+                        .attr('class', 'form-field-button colour-suggestion')
+                        .attr('title', detectedColor)
+                        .call(svgIcon('#fas-eye-dropper'))
+                        .on('click', (d3_event) => {
+                            d3_event.preventDefault();
+                            utilGetSetValue(input, detectedColor);
+                            change()(d3_event);
+                            updateColourPreview();
+                        });
+                }
+            }
+        }
     }
 
 
